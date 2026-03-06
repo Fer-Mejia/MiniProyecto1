@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcticSwap — Exclusiones</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    .page-bg {
+      background: linear-gradient(160deg, #0D1B2A 0%, #1a1a2e 100%);
+      min-height: 100vh;
+    }
+
+    /* ── Pregunta de exclusión ── */
+    .question-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 28px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .question-card h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      color: var(--snow);
+      margin-bottom: 6px;
+    }
+    .question-card p {
+      font-size: 14px;
+      color: var(--ice2);
+      font-style: italic;
+      margin-bottom: 20px;
+    }
+    .choice-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn-choice {
+      padding: 12px 28px;
+      border-radius: 50px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: transparent;
+      color: rgba(255,255,255,0.7);
+      font-family: 'Crimson Pro', serif;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-choice:hover { border-color: white; color: white; }
+    .btn-choice.selected-yes {
+      background: rgba(200,35,44,0.2);
+      border-color: var(--red);
+      color: white;
+    }
+    .btn-choice.selected-no {
+      background: rgba(22,91,51,0.2);
+      border-color: var(--green);
+      color: white;
+    }
+
+    /* ── Panel DnD ── */
+    #dndPanel { display: none; }
+    #dndPanel.visible { display: block; }
+
+    .dnd-instruction {
+      background: rgba(212,172,13,0.1);
+      border: 1px solid rgba(212,172,13,0.3);
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 14px;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    /* ── Layout dos columnas ── */
+    .dnd-columns {
+      display: grid;
+      gap: 20px;
+    }
+    /* sm: columna única / md+: dos columnas */
+    @media (min-width: 768px) {
+      .dnd-columns { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ── Panel izquierdo: duendes arrastrables ── */
+    .drag-panel {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .drag-panel h4 {
+      font-family: 'Playfair Display', serif;
+      font-size: 15px;
+      color: var(--snow);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .draggable-person {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      color: var(--text);
+      border-left: 4px solid var(--green);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      cursor: grab;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      user-select: none;
+    }
+    .draggable-person:hover {
+      transform: translateX(4px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    }
+    .draggable-person.is-dragging { opacity: 0.35; cursor: grabbing; }
+    .draggable-person .avatar { font-size: 20px; }
+
+    /* ── Panel derecho: zonas de exclusión ── */
+    .exclusion-zones-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .excl-zone {
+      background: rgba(200,35,44,0.06);
+      border: 2px dashed rgba(200,35,44,0.25);
+      border-radius: 14px;
+      padding: 14px 16px;
+      transition: all .2s;
+    }
+    .excl-zone.over {
+      background: rgba(200,35,44,0.15);
+      border-color: var(--red);
+      transform: scale(1.01);
+    }
+    .excl-zone-header {
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--ice2);
+      margin-bottom: 4px;
+    }
+    .excl-zone-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px;
+      color: var(--snow);
+      margin-bottom: 8px;
+    }
+    .excl-drop-area {
+      min-height: 36px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .excl-empty {
+      color: rgba(255,255,255,0.25);
+      font-size: 13px;
+      font-style: italic;
+    }
+
+    /* ── Tag de excluido ── */
+    .excl-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--red);
+      color: white;
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 13px;
+      animation: tagPop .2s ease;
+    }
+    @keyframes tagPop {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+    .excl-tag .remove-tag {
+      cursor: pointer;
+      opacity: 0.7;
+      font-size: 15px;
+      line-height: 1;
+      margin-left: 2px;
+      transition: opacity .15s;
+    }
+    .excl-tag .remove-tag:hover { opacity: 1; }
+
+    /* ── Resumen de exclusiones ── */
+    .excl-summary {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 20px;
+      font-size: 14px;
+    }
+    .excl-summary h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 15px;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .excl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      color: rgba(255,255,255,0.7);
+    }
+    .excl-arrow { color: var(--red); font-size: 16px; }
+  </style>
+</head>
+<body class="page-bg">
+
+  <div class="snow-layer"></div>
+
+  <div class="app-wrapper">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-11 col-md-10 col-lg-8">
+
+          <!-- Step indicator -->
+          <div class="step-bar mb-4">
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot active"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+          </div>
+
+          <!-- Título -->
+          <div class="mb-4">
+            <h2 class="page-title">🚫 Trineo de No-Regalables</h2>
+            <p class="page-subtitle">¿Hay alguien que no debería regalarle a alguien?</p>
+          </div>
+
+          <!-- Pregunta: ¿exclusiones? -->
+          <div class="question-card">
+            <h3>¿Quieres establecer exclusiones?</h3>
+            <p>Evita que ciertas personas se saquen entre sí en el sorteo</p>
+            <div class="choice-btns">
+              <button class="btn-choice" id="btnNo"  onclick="setExclusion(false)">✅ Sin exclusiones</button>
+              <button class="btn-choice" id="btnYes" onclick="setExclusion(true)">⚙️ Establecer exclusiones</button>
+            </div>
+          </div>
+
+          <!-- Panel Drag & Drop (se muestra si hay exclusiones) -->
+          <div id="dndPanel">
+
+            <div class="dnd-instruction">
+              💡 Arrastra el nombre de un duende hacia la zona de exclusión del otro para bloquearlo
+            </div>
+
+            <div class="dnd-columns">
+
+              <!-- Columna izquierda: Personas arrastrables -->
+              <div class="drag-panel">
+                <h4>🧝 Duendes del Taller</h4>
+                <div id="draggableList"></div>
+                <p style="font-size:12px;color:rgba(255,255,255,0.3);margin-top:12px;font-style:italic;">
+                  ← Arrastra hacia las zonas de exclusión →
+                </p>
+              </div>
+
+              <!-- Columna derecha: Zonas de exclusión -->
+              <div class="exclusion-zones-panel" id="exclusionZones"></div>
+
+            </div>
+
+            <!-- Resumen -->
+            <div class="excl-summary" id="exclusionSummary" style="display:none;">
+              <h5>📋 Resumen de exclusiones</h5>
+              <div id="summaryContent"></div>
+            </div>
+
+          </div>
+
+          <!-- Botón continuar -->
+          <button class="btn-primary mt-4" onclick="goNext()">
+            Continuar a Detalles ➜
+          </button>
+
+          <!-- Nav footer -->
+          <div class="nav-footer mt-3">
+            <a href="registro.html" class="btn-secondary">← Atrás</a>
+            <span style="color:rgba(255,255,255,0.3);font-size:13px;font-style:italic;">Paso 2 de 5</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Tailwind al final para no bloquear -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    const AVATARS = ['🧝','🧝‍♀️','🦌','🎅','⭐','🍪','🎶','🔔','🌟','🎀'];
+
+    let people      = [];   // lista completa de participantes
+    let exclusions  = {};   // { "Gina": ["Angelica"], ... }
+    let hasExcl     = null; // true/false/null
+    let draggingName = null;
+
+    // ── Cargar participantes de localStorage ──
+    function init() {
+      people = getFullParticipantList();
+
+      if (people.length === 0) {
+        showToast('⚠️ Vuelve al registro primero','red');
+        setTimeout(() => window.location.href = 'registro.html', 1500);
+        return;
+      }
+
+      // Inicializar exclusions vacías para cada persona
+      people.forEach(p => { exclusions[p] = exclusions[p] || []; });
+
+      // Cargar exclusiones previas si existen
+      const saved = getField('exclusions', null);
+      if (saved) {
+        exclusions = saved;
+        // Si ya había exclusiones, mostrar panel
+        const hasAny = Object.values(exclusions).some(arr => arr.length > 0);
+        if (hasAny) setExclusion(true);
+      }
+
+      renderDraggableList();
+      renderExclusionZones();
+    }
+
+    // ── Elegir si hay exclusiones ──
+    function setExclusion(yes) {
+      hasExcl = yes;
+      document.getElementById('btnYes').className = 'btn-choice' + (yes ? ' selected-yes' : '');
+      document.getElementById('btnNo').className  = 'btn-choice' + (!yes ? ' selected-no' : '');
+      document.getElementById('dndPanel').className = yes ? 'visible' : '';
+
+      if (!yes) {
+        // Limpiar exclusiones
+        people.forEach(p => exclusions[p] = []);
+        saveExclusions(exclusions);
+        renderExclusionZones();
+      }
+    }
+
+    // ── Renderizar lista de arrastables ──
+    function renderDraggableList() {
+      const container = document.getElementById('draggableList');
+      container.innerHTML = '';
+      people.forEach((name, i) => {
+        const el = document.createElement('div');
+        el.className = 'draggable-person';
+        el.draggable = true;
+        el.dataset.name = name;
+        el.innerHTML = `<span class="avatar">${AVATARS[i % AVATARS.length]}</span> ${escapeHtml(name)}`;
+
+        el.addEventListener('dragstart', e => {
+          draggingName = name;
+          el.classList.add('is-dragging');
+          e.dataTransfer.effectAllowed = 'copy';
+          e.dataTransfer.setData('text/plain', name);
+        });
+        el.addEventListener('dragend', () => {
+          el.classList.remove('is-dragging');
+          draggingName = null;
+        });
+
+        container.appendChild(el);
+      });
+    }
+
+    // ── Renderizar zonas de exclusión ──
+    function renderExclusionZones() {
+      const container = document.getElementById('exclusionZones');
+      container.innerHTML = '';
+
+      people.forEach((person, i) => {
+        const zone = document.createElement('div');
+        zone.className = 'excl-zone';
+        zone.dataset.person = person;
+
+        const excluded = exclusions[person] || [];
+        const tagsHtml = excluded.length
+          ? excluded.map(e =>
+              `<span class="excl-tag">
+                ${AVATARS[people.indexOf(e) % AVATARS.length]} ${escapeHtml(e)}
+                <span class="remove-tag" onclick="removeExclusion('${escapeAttr(person)}','${escapeAttr(e)}')">×</span>
+              </span>`
+            ).join('')
+          : `<span class="excl-empty">Suelta un nombre aquí...</span>`;
+
+        zone.innerHTML = `
+          <div class="excl-zone-header">🔒 No regala a...</div>
+          <div class="excl-zone-name">${AVATARS[i % AVATARS.length]} ${escapeHtml(person)}</div>
+          <div class="excl-drop-area">${tagsHtml}</div>
+        `;
+
+        // Drop events
+        zone.addEventListener('dragover', e => {
+          e.preventDefault();
+          zone.classList.add('over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          zone.classList.remove('over');
+          const dropped = e.dataTransfer.getData('text/plain');
+          addExclusion(person, dropped);
+        });
+
+        container.appendChild(zone);
+      });
+
+      updateSummary();
+    }
+
+    // ── Añadir exclusión ──
+    function addExclusion(person, blocked) {
+      if (person === blocked) {
+        showToast('⚠️ Una persona no puede excluirse a sí misma','red');
+        return;
+      }
+      if (!exclusions[person]) exclusions[person] = [];
+      if (exclusions[person].includes(blocked)) {
+        showToast(`⚠️ ${blocked} ya está excluido para ${person}`,'red');
+        return;
+      }
+      exclusions[person].push(blocked);
+      saveExclusions(exclusions);
+      renderExclusionZones();
+      showToast(`🚫 ${person} no le regala a ${blocked}`,'red');
+    }
+
+    // ── Quitar exclusión ──
+    function removeExclusion(person, blocked) {
+      exclusions[person] = (exclusions[person] || []).filter(e => e !== blocked);
+      saveExclusions(exclusions);
+      renderExclusionZones();
+      showToast(`✓ Exclusión eliminada`,'green');
+    }
+
+    // ── Resumen ──
+    function updateSummary() {
+      const summary = document.getElementById('exclusionSummary');
+      const content = document.getElementById('summaryContent');
+      const rows = [];
+
+      people.forEach(person => {
+        const excl = exclusions[person] || [];
+        if (excl.length > 0) {
+          excl.forEach(blocked => {
+            rows.push(`
+              <div class="excl-row">
+                <span>${escapeHtml(person)}</span>
+                <span class="excl-arrow">✗</span>
+                <span>${escapeHtml(blocked)}</span>
+              </div>
+            `);
+          });
+        }
+      });
+
+      if (rows.length > 0) {
+        content.innerHTML = rows.join('');
+        summary.style.display = 'block';
+      } else {
+        summary.style.display = 'none';
+      }
+    }
+
+    // ── Continuar ──
+    function goNext() {
+      if (hasExcl === null) {
+        showToast('⚠️ Elige si habrá exclusiones o no','red');
+        return;
+      }
+      saveExclusions(exclusions);
+      showToast('✓ Exclusiones guardadas','green');
+      setTimeout(() => window.location.href = 'detalles.html', 700);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'");
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initSnow(25);
+      init();
+    });
+  </script>
+</body>
+</html>

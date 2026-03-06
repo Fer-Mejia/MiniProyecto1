@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcticSwap — El Gran Sorteo</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    .sorteo-bg {
+      background: radial-gradient(ellipse at 50% 0%, #2a0a0a 0%, #0D1B2A 65%);
+      min-height: 100vh;
+    }
+
+    #phaseSort {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .sack-wrap { position: relative; margin-bottom: 32px; }
+    .sack-glow {
+      position: absolute; inset: -30px;
+      background: radial-gradient(circle, rgba(200,35,44,0.35) 0%, transparent 70%);
+      animation: glowPulse 2s ease-in-out infinite;
+      border-radius: 50%;
+    }
+    @keyframes glowPulse {
+      0%,100% { transform: scale(1);   opacity: 0.6; }
+      50%      { transform: scale(1.2); opacity: 1;   }
+    }
+    .sack-emoji {
+      font-size: clamp(80px, 18vw, 120px);
+      display: block; position: relative;
+      animation: santaIdle 2.5s ease-in-out infinite;
+      filter: drop-shadow(0 8px 24px rgba(200,35,44,0.4));
+    }
+    @keyframes santaIdle {
+      0%,100% { transform: rotate(-6deg) scale(1);    }
+      50%      { transform: rotate(6deg)  scale(1.04); }
+    }
+    .sack-emoji.sorting { animation: santaSorting 0.15s ease-in-out infinite; }
+    @keyframes santaSorting {
+      0%   { transform: rotate(-12deg) scale(1.08); }
+      50%  { transform: rotate(12deg)  scale(0.96); }
+      100% { transform: rotate(-12deg) scale(1.08); }
+    }
+
+    .sorteo-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(30px, 7vw, 52px);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold) 0%, #fff 50%, var(--red) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px; line-height: 1.1;
+    }
+    .sorteo-sub { color: var(--ice2); font-style: italic; font-size: 16px; margin-bottom: 36px; }
+
+    .names-roulette {
+      display: none;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px; padding: 16px 28px;
+      font-family: 'Playfair Display', serif;
+      font-size: 22px; color: var(--gold);
+      min-width: 220px; text-align: center;
+      margin-bottom: 28px; height: 60px;
+      overflow: hidden; position: relative;
+    }
+    .names-roulette.active { display: block; }
+    .roulette-name {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      animation: spinName .12s ease-in-out;
+    }
+    @keyframes spinName {
+      from { transform: translateY(-100%); opacity: 0; }
+      to   { transform: translateY(0);     opacity: 1; }
+    }
+
+    .btn-sortear {
+      background: linear-gradient(135deg, var(--red), var(--red2));
+      color: white; border: none; border-radius: 60px;
+      padding: 18px 60px;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(18px, 3vw, 22px); font-weight: 700;
+      cursor: pointer; box-shadow: 0 8px 32px rgba(200,35,44,0.5);
+      transition: transform .2s, box-shadow .2s;
+      letter-spacing: 1px; position: relative; overflow: hidden;
+    }
+    .btn-sortear::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      border-radius: 60px;
+    }
+    .btn-sortear:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 12px 40px rgba(200,35,44,0.65); }
+    .btn-sortear:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    #phaseResults { display: none; }
+    #phaseResults.visible { display: block; }
+
+    .results-header { text-align: center; margin-bottom: 28px; }
+    .results-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 6vw, 40px); font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), white);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 6px;
+    }
+    .results-header p { color: var(--ice2); font-style: italic; font-size: 15px; }
+
+    .confetti-piece {
+      position: fixed; width: 10px; height: 10px;
+      top: -10px; opacity: 0;
+      animation: confettiFall linear forwards;
+      border-radius: 2px; pointer-events: none; z-index: 9999;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(0) rotate(0deg);      opacity: 1; }
+      80%  { opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    .result-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 16px; padding: 18px 22px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 14px;
+      opacity: 0; transform: translateY(20px);
+      transition: opacity .4s ease, transform .4s ease;
+    }
+    .result-card.revealed { opacity: 1; transform: translateY(0); }
+    .result-card:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+
+    .rc-from, .rc-to { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+    .rc-avatar { font-size: 28px; }
+    .rc-name   { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--snow); text-align: center; }
+    .rc-to .rc-name { color: var(--gold); }
+    .rc-arrow  { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+    .rc-gift   { font-size: 22px; }
+    .rc-line   { font-size: 20px; color: var(--red); line-height: 1; }
+
+    .excl-ok   { text-align: center; margin: 20px 0 10px; }
+
+    .actions-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
+    @media (max-width: 480px) { .actions-panel { grid-template-columns: 1fr; } }
+
+    .btn-action {
+      padding: 13px; border-radius: 50px;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      background: transparent; color: rgba(255,255,255,0.8);
+      font-family: 'Crimson Pro', serif; font-size: 15px;
+      cursor: pointer; transition: all .2s; text-align: center;
+    }
+    .btn-action:hover { border-color: white; color: white; background: rgba(255,255,255,0.07); }
+    .btn-action.primary-action { background: linear-gradient(135deg, var(--green), var(--green2)); border-color: var(--green); color: white; }
+    .btn-action.primary-action:hover { box-shadow: 0 4px 20px rgba(22,91,51,0.5); }
+
+    .btn-resortear {
+      width: 100%; padding: 13px; border-radius: 50px;
+      border: 1.5px solid rgba(200,35,44,0.4);
+      background: rgba(200,35,44,0.1); color: #ff9a9e;
+      font-family: 'Crimson Pro', serif; font-size: 15px;
+      cursor: pointer; transition: all .2s; margin-top: 8px;
+    }
+    .btn-resortear:hover { background: rgba(200,35,44,0.2); border-color: var(--red); color: white; }
+
+    .error-msg {
+      background: rgba(200,35,44,0.15); border: 1px solid rgba(200,35,44,0.4);
+      border-radius: 14px; padding: 20px; text-align: center;
+      color: #ff9a9e; font-size: 15px; display: none; margin-top: 20px;
+    }
+    .error-msg.visible { display: block; }
+  </style>
+</head>
+<body class="sorteo-bg">
+
+  <div class="snow-layer"></div>
+
+  <div class="app-wrapper">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-11 col-md-9 col-lg-7">
+
+          <div class="step-bar mb-4">
+            <div class="step-dot done"></div><div class="step-line"></div>
+            <div class="step-dot done"></div><div class="step-line"></div>
+            <div class="step-dot done"></div><div class="step-line"></div>
+            <div class="step-dot done"></div><div class="step-line"></div>
+            <div class="step-dot done"></div><div class="step-line"></div>
+            <div class="step-dot active"></div>
+          </div>
+
+          <!-- FASE 1: Sorteo -->
+          <div id="phaseSort">
+            <div class="sack-wrap">
+              <div class="sack-glow"></div>
+              <span class="sack-emoji" id="santaEmoji">&#127877;</span>
+            </div>
+            <h2 class="sorteo-title">El Gran Sorteo</h2>
+            <p class="sorteo-sub" id="sorteoSub">Santa esta listo para repartir las misiones secretas</p>
+            <div class="names-roulette" id="roulette">
+              <div class="roulette-name" id="rouletteName">...</div>
+            </div>
+            <button class="btn-sortear" id="btnSortear" onclick="startDraw()">
+              Sortear Ahora
+            </button>
+            <div class="error-msg" id="errorMsg">
+              No fue posible completar el sorteo con las exclusiones actuales.
+              <br>
+              <small style="opacity:0.7;">Intenta reducir las exclusiones o añadir mas participantes.</small>
+              <br><br>
+              <button class="btn-resortear" onclick="window.location.href='exclusiones.html'">
+                Ajustar exclusiones
+              </button>
+            </div>
+          </div>
+
+          <!-- FASE 2: Resultados -->
+          <div id="phaseResults">
+            <div class="results-header">
+              <h2>Misiones Secretas</h2>
+              <p id="resultEventName">El sorteo ha hablado</p>
+              <p id="resultDate" class="result-date"></p>
+            </div>
+            <div id="resultsList"></div>
+            <div class="excl-ok" id="exclBadge" style="display:none;">
+              <span class="badge badge-green">Todas las exclusiones fueron respetadas</span>
+            </div>
+            <div class="actions-panel">
+              <button class="btn-action primary-action" onclick="printResults()">Imprimir PDF</button>
+              <button class="btn-action" onclick="copyResults()">Copiar resultados</button>
+            </div>
+            <button class="btn-resortear" onclick="resetAndRedraw()">Sortear de nuevo</button>
+            
+            <div style="margin-top:20px; text-align:center;">
+              <a href="index.html" onclick="clearAll()"
+                 style="color:rgba(255,255,255,0.3); font-size:13px; text-decoration:none;">
+                Nuevo intercambio desde cero
+              </a>
+            </div>
+          </div>
+
+          <div class="nav-footer mt-4" id="navFooter">
+            <a href="resumen.html" class="btn-secondary">Atras</a>
+            <span style="color:rgba(255,255,255,0.3);font-size:13px;font-style:italic;">Paso 5 de 5</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: Bootstrap, Tailwind, storage, y sorteo por separado -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/sorteo.js"></script>
+</body>
+</html>

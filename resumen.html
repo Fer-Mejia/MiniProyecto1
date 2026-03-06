@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcticSwap — Resumen</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    /* ── Header verde del card ── */
+    .summary-header {
+      background: linear-gradient(135deg, var(--green2), var(--green));
+      border-radius: 20px 20px 0 0;
+      padding: 24px 30px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .summary-header .sh-icon { font-size: 42px; }
+    .summary-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      color: white;
+      margin-bottom: 2px;
+    }
+    .summary-header p {
+      color: rgba(255,255,255,0.65);
+      font-size: 13px;
+      font-style: italic;
+    }
+
+    /* ── Body del card ── */
+    .summary-body {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-top: none;
+      border-radius: 0 0 20px 20px;
+      padding: 8px 0;
+    }
+
+    /* ── Filas de información ── */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px 28px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      gap: 16px;
+    }
+    .info-row:last-child { border-bottom: none; }
+
+    .info-label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--ice2);
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+    .info-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 17px;
+      color: var(--snow);
+      text-align: right;
+    }
+
+    /* ── Chips de participantes ── */
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .p-chip {
+      background: rgba(22,91,51,0.25);
+      border: 1px solid rgba(22,91,51,0.5);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 13px;
+      color: var(--snow);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .p-chip.org-chip {
+      background: rgba(212,172,13,0.15);
+      border-color: rgba(212,172,13,0.4);
+      color: var(--gold);
+    }
+
+    /* ── Exclusiones ── */
+    .excl-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+    .excl-pair {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.7);
+      justify-content: flex-end;
+    }
+    .excl-x { color: var(--red); font-size: 16px; font-weight: 700; }
+
+    /* ── Badge de localStorage ── */
+    .ls-notice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(212,172,13,0.10);
+      border: 1px solid rgba(212,172,13,0.3);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--gold);
+      margin-bottom: 20px;
+    }
+    .ls-notice .ls-icon { font-size: 18px; }
+
+    /* ── Info row full width (para listas) ── */
+    .info-row.column {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .info-row.column .info-value { text-align: left; }
+    .info-row.column .chips-wrap { justify-content: flex-start; }
+    .info-row.column .excl-wrap  { align-items: flex-start; }
+    .info-row.column .excl-pair  { justify-content: flex-start; }
+
+    /* ── Botón sorteo dorado ── */
+    .btn-sorteo-grande {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, var(--gold), #b8940a);
+      color: #1a0a00;
+      border: none;
+      border-radius: 50px;
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(212,172,13,0.45);
+      transition: transform .2s, box-shadow .2s;
+      margin-top: 24px;
+      letter-spacing: 1px;
+    }
+    .btn-sorteo-grande:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 36px rgba(212,172,13,0.6);
+    }
+
+    /* ── Alerta si faltan datos ── */
+    .alert-missing {
+      background: rgba(200,35,44,0.12);
+      border: 1px solid rgba(200,35,44,0.3);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: #ff9a9e;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .alert-missing.visible { display: block; }
+  </style>
+</head>
+<body>
+
+  <div class="snow-layer"></div>
+
+  <div class="app-wrapper">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-11 col-md-9 col-lg-7">
+
+          <!-- Step indicator -->
+          <div class="step-bar mb-4">
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot active"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+          </div>
+
+          
+
+          <!-- Alerta si faltan datos -->
+          <div class="alert-missing" id="alertMissing">
+            ⚠️ <span id="alertMsg"></span>
+          </div>
+
+          <!-- Card resumen -->
+          <div>
+            <div class="summary-header">
+              <div class="sh-icon">🎄</div>
+              <div>
+                <h2 id="summaryTitle">Resumen del Taller</h2>
+                <p>Verifica que todo esté correcto antes del Gran Sorteo</p>
+              </div>
+            </div>
+
+            <div class="summary-body">
+
+              <!-- Organizador -->
+              <div class="info-row">
+                <span class="info-label">🎅 Organizador</span>
+                <span class="info-value" id="valOrganizer">—</span>
+              </div>
+
+              <!-- Celebración -->
+              <div class="info-row">
+                <span class="info-label">🎪 Celebración</span>
+                <span class="info-value" id="valEvent">—</span>
+              </div>
+
+              <!-- Fecha -->
+              <div class="info-row">
+                <span class="info-label">📅 Fecha</span>
+                <span class="info-value" id="valDate">—</span>
+              </div>
+
+              <!-- Presupuesto -->
+              <div class="info-row">
+                <span class="info-label">💰 Presupuesto</span>
+                <span class="info-value" id="valBudget" style="color:var(--gold);">—</span>
+              </div>
+
+              <!-- Participantes -->
+              <div class="info-row column">
+                <span class="info-label">🧝 Participantes</span>
+                <div class="chips-wrap" id="valParticipants"></div>
+              </div>
+
+              <!-- Exclusiones -->
+              <div class="info-row column" id="rowExclusions" style="display:none;">
+                <span class="info-label">🚫 Exclusiones</span>
+                <div class="excl-wrap" id="valExclusions"></div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Botón sortear -->
+          <button class="btn-sorteo-grande" onclick="goSorteo()">
+            🎲 ¡Realizar el Gran Sorteo!
+          </button>
+
+          <!-- Nav footer -->
+          <div class="nav-footer mt-3">
+            <a href="detalles.html" class="btn-secondary">← Editar detalles</a>
+            <span style="color:rgba(255,255,255,0.3);font-size:13px;font-style:italic;">Paso 4 de 5</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    const AVATARS = ['🧝','🧝‍♀️','🦌','🎅','⭐','🍪','🎶','🔔','🌟','🎀'];
+
+    // ── Leer TODO desde localStorage (no de variables en memoria) ──
+    function loadFromStorage() {
+      // Cada llamada lee directo del localStorage
+      const organizer  = getField('organizer',    { name: '', participates: false });
+      const eventDet   = getField('eventDetails', null);
+      const exclusions = getField('exclusions',   {});
+      const people     = getFullParticipantList(); // lee de localStorage internamente
+
+      // ── Organizador ──
+      const orgEl = document.getElementById('valOrganizer');
+      if (organizer.name) {
+        orgEl.textContent = organizer.participates
+          ? `${organizer.name} (participa en el sorteo)`
+          : `${organizer.name} (solo organiza)`;
+      } else {
+        orgEl.textContent = '—';
+        showAlert('Falta el nombre del organizador. Regresa al inicio.');
+        return;
+      }
+
+      // ── Evento ──
+      const eventEl = document.getElementById('valEvent');
+      if (eventDet && eventDet.eventName) {
+        eventEl.textContent = eventDet.eventName;
+        document.getElementById('summaryTitle').textContent = eventDet.eventName;
+      } else {
+        eventEl.textContent = '—';
+      }
+
+      // ── Fecha ──
+      const dateEl = document.getElementById('valDate');
+      if (eventDet && eventDet.eventDate) {
+        const d = new Date(eventDet.eventDate + 'T12:00:00');
+        dateEl.textContent = d.toLocaleDateString('es-MX', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+      } else {
+        dateEl.textContent = '—';
+      }
+
+      // ── Presupuesto ──
+      const budgetEl = document.getElementById('valBudget');
+      budgetEl.textContent = (eventDet && eventDet.budget) ? `${eventDet.budget} por persona` : '—';
+
+      // ── Participantes ──
+      const partsEl = document.getElementById('valParticipants');
+      partsEl.innerHTML = '';
+      if (people.length === 0) {
+        partsEl.innerHTML = '<span style="color:rgba(255,255,255,0.3);">Sin participantes</span>';
+        showAlert('No hay participantes registrados. Regresa al registro.');
+        return;
+      }
+
+      const orgName = organizer.name;
+      people.forEach((name, i) => {
+        const chip = document.createElement('span');
+        chip.className = name === orgName ? 'p-chip org-chip' : 'p-chip';
+        chip.innerHTML = `${AVATARS[i % AVATARS.length]} ${escapeHtml(name)}`;
+        if (name === orgName) {
+          chip.title = 'Organizador';
+        }
+        partsEl.appendChild(chip);
+      });
+
+      // ── Exclusiones ──
+      const exclRow  = document.getElementById('rowExclusions');
+      const exclWrap = document.getElementById('valExclusions');
+      exclWrap.innerHTML = '';
+
+      let hasExclusions = false;
+      people.forEach((person, i) => {
+        const blocked = exclusions[person] || [];
+        blocked.forEach(b => {
+          hasExclusions = true;
+          const pair = document.createElement('div');
+          pair.className = 'excl-pair';
+          pair.innerHTML = `
+            <span>${AVATARS[i % AVATARS.length]} ${escapeHtml(person)}</span>
+            <span class="excl-x">✗ no regala a</span>
+            <span>${AVATARS[people.indexOf(b) % AVATARS.length]} ${escapeHtml(b)}</span>
+          `;
+          exclWrap.appendChild(pair);
+        });
+      });
+
+      if (hasExclusions) {
+        exclRow.style.display = 'flex';
+      } else {
+        exclRow.style.display = 'none';
+      }
+    }
+
+    function showAlert(msg) {
+      const el = document.getElementById('alertMissing');
+      document.getElementById('alertMsg').textContent = msg;
+      el.classList.add('visible');
+    }
+
+    function goSorteo() {
+      // Validar mínimo antes de ir
+      const people = getFullParticipantList();
+      if (people.length < 2) {
+        showToast('⚠️ Se necesitan al menos 2 participantes','red');
+        return;
+      }
+      const org = getField('organizer', null);
+      if (!org || !org.name) {
+        showToast('⚠️ Falta el organizador','red');
+        return;
+      }
+      showToast('🎲 ¡Vamos al sorteo!','gold');
+      setTimeout(() => window.location.href = 'sorteo.html', 700);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initSnow(20);
+      // IMPORTANTE: leer directo de localStorage, no de RAM
+      loadFromStorage();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcticSwap — Detalles del Evento</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    /* ── Sección card ── */
+    .detail-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+    .detail-card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      color: var(--gold);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── Botones de tipo de evento ── */
+    .event-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 576px) {
+      .event-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .event-btn {
+      background: rgba(255,255,255,0.05);
+      border: 2px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+      padding: 16px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all .2s;
+      color: var(--snow);
+    }
+    .event-btn:hover {
+      background: rgba(22,91,51,0.2);
+      border-color: var(--green);
+      transform: translateY(-2px);
+    }
+    .event-btn.selected {
+      background: rgba(22,91,51,0.3);
+      border-color: var(--green);
+      box-shadow: 0 0 16px rgba(22,91,51,0.3);
+    }
+    .event-btn .ev-icon { font-size: 28px; display: block; margin-bottom: 5px; }
+    .event-btn .ev-label { font-size: 12px; letter-spacing: 1px; color: var(--ice2); }
+
+    /* Campo nombre personalizado */
+    .custom-name-row {
+      display: none;
+      margin-top: 10px;
+      animation: fadeIn .25s ease;
+    }
+    .custom-name-row.visible { display: block; }
+    @keyframes fadeIn {
+      from { opacity:0; transform:translateY(-6px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ── Fechas sugeridas ── */
+    .suggested-dates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .date-chip {
+      padding: 9px 18px;
+      border-radius: 50px;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      background: transparent;
+      color: var(--snow);
+      font-family: 'Crimson Pro', serif;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+    .date-chip:hover { border-color: var(--ice); color: white; }
+    .date-chip.selected {
+      background: var(--green);
+      border-color: var(--green);
+      color: white;
+    }
+    .date-chip.otro-chip {
+      background: rgba(200,35,44,0.15);
+      border-color: rgba(200,35,44,0.4);
+      color: #ff9a9e;
+    }
+    .date-chip.otro-chip.selected {
+      background: var(--red);
+      border-color: var(--red);
+      color: white;
+    }
+
+    /* ── Calendario ── */
+    .calendar-wrapper {
+      display: none;
+      margin-top: 14px;
+      animation: fadeIn .25s ease;
+    }
+    .calendar-wrapper.visible { display: block; }
+
+    .cal-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .cal-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .cal-nav span {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px;
+      color: var(--snow);
+    }
+    .cal-nav-btn {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: var(--snow);
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background .2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cal-nav-btn:hover { background: rgba(255,255,255,0.18); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+    .cal-dow {
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--ice2);
+      padding: 4px 0;
+    }
+    .cal-day {
+      padding: 7px 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: rgba(255,255,255,0.65);
+      transition: background .15s, color .15s;
+      border: none;
+      background: transparent;
+      width: 100%;
+    }
+    .cal-day:hover:not(.empty):not(.past) {
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+    .cal-day.empty { visibility: hidden; cursor: default; }
+    .cal-day.past  { opacity: 0.25; cursor: not-allowed; }
+    .cal-day.today {
+      background: var(--green);
+      color: white;
+      font-weight: 700;
+    }
+    .cal-day.special {
+      background: linear-gradient(135deg, var(--red), var(--red2));
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(200,35,44,0.45);
+    }
+    .cal-day.selected-day {
+      background: var(--gold);
+      color: #1a0a00;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(212,172,13,0.5);
+    }
+
+    /* ── Presupuesto ── */
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 576px) {
+      .budget-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .budget-coin {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 2px solid rgba(212,172,13,0.3);
+      background: rgba(212,172,13,0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .2s;
+      color: var(--gold);
+      font-family: 'Playfair Display', serif;
+    }
+    .budget-coin:hover {
+      border-color: var(--gold);
+      background: rgba(212,172,13,0.2);
+      transform: scale(1.06);
+    }
+    .budget-coin.selected {
+      border-color: var(--gold);
+      background: rgba(212,172,13,0.28);
+      box-shadow: 0 0 20px rgba(212,172,13,0.4);
+      transform: scale(1.08);
+    }
+    .coin-icon   { font-size: clamp(18px, 3vw, 26px); margin-bottom: 3px; }
+    .coin-amount { font-size: clamp(14px, 2.5vw, 20px); font-weight: 700; }
+    .coin-label  { font-size: 10px; letter-spacing: 1px; color: rgba(212,172,13,0.7); }
+
+    /* Moneda "Otro" */
+    .budget-coin.otro-coin {
+      border-radius: 14px;
+      aspect-ratio: auto;
+      padding: 14px 8px;
+    }
+
+    /* Input de monto personalizado */
+    .custom-budget-row {
+      display: none;
+      margin-top: 14px;
+      animation: fadeIn .25s ease;
+    }
+    .custom-budget-row.visible { display: block; }
+  </style>
+</head>
+<body>
+
+  <div class="snow-layer"></div>
+
+  <div class="app-wrapper">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-11 col-md-9 col-lg-7">
+
+          <!-- Step indicator -->
+          <div class="step-bar mb-4">
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot active"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+          </div>
+
+          <h2 class="page-title">📋 La Bitácora del Trineo</h2>
+          <p class="page-subtitle">Define los detalles de tu celebración</p>
+
+          <!-- ── CARD 1: Tipo de evento ── -->
+          <div class="detail-card">
+            <div class="detail-card-title">🎪 ¿Para qué van a sortear?</div>
+
+            <div class="event-grid">
+              <button class="event-btn" data-type="Navidad" onclick="selectEvent(this)">
+                <span class="ev-icon">🎄</span>
+                <span class="ev-label">Navidad</span>
+              </button>
+              <button class="event-btn" data-type="Intercambio" onclick="selectEvent(this)">
+                <span class="ev-icon">🎁</span>
+                <span class="ev-label">Intercambio</span>
+              </button>
+              <button class="event-btn" data-type="San Valentín" onclick="selectEvent(this)">
+                <span class="ev-icon">💝</span>
+                <span class="ev-label">San Valentín</span>
+              </button>
+              <button class="event-btn" data-type="Día del Niño" onclick="selectEvent(this)">
+                <span class="ev-icon">🎈</span>
+                <span class="ev-label">Día del Niño</span>
+              </button>
+              <button class="event-btn" data-type="Día de la Madre" onclick="selectEvent(this)">
+                <span class="ev-icon">🌸</span>
+                <span class="ev-label">Día de la Madre</span>
+              </button>
+              <button class="event-btn" data-type="custom" onclick="selectEvent(this)">
+                <span class="ev-icon">✏️</span>
+                <span class="ev-label">Personalizado</span>
+              </button>
+            </div>
+
+            <!-- Nombre personalizado -->
+            <div class="custom-name-row" id="customNameRow">
+              <div class="field-label">✏️ Nombre de la celebración</div>
+              <input
+                class="arctic-input"
+                id="customEventName"
+                type="text"
+                placeholder="Ej: Intercambio de oficina 2026..."
+                maxlength="60"
+                oninput="autoSave()"
+              />
+            </div>
+          </div>
+
+          <!-- ── CARD 2: Fecha ── -->
+          <div class="detail-card">
+            <div class="detail-card-title">📅 ¿Cuándo se celebra?</div>
+
+            <!-- Fechas sugeridas (próximos 3 días + otro) -->
+            <div class="suggested-dates" id="suggestedDates"></div>
+
+            <!-- Calendario desplegable -->
+            <div class="calendar-wrapper" id="calendarWrapper">
+              <div class="cal-box">
+                <div class="cal-nav">
+                  <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+                  <span id="calMonthLabel"></span>
+                  <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+                </div>
+                <div class="cal-grid" id="calGrid"></div>
+              </div>
+            </div>
+
+            <!-- Fecha seleccionada -->
+            <div id="selectedDateDisplay" style="display:none; margin-top:12px;">
+              <span class="badge badge-green">📅 <span id="selectedDateText"></span></span>
+            </div>
+          </div>
+
+          <!-- ── CARD 3: Presupuesto ── -->
+          <div class="detail-card">
+            <div class="detail-card-title">💰 ¿Cuánto gastar por regalo?</div>
+
+            <div class="budget-grid">
+              <div class="budget-coin" data-amount="100" onclick="selectBudget(this)">
+                <div class="coin-icon">🪙</div>
+                <div class="coin-amount">$100</div>
+                <div class="coin-label">MXN</div>
+              </div>
+              <div class="budget-coin" data-amount="200" onclick="selectBudget(this)">
+                <div class="coin-icon">💵</div>
+                <div class="coin-amount">$200</div>
+                <div class="coin-label">MXN</div>
+              </div>
+              <div class="budget-coin" data-amount="300" onclick="selectBudget(this)">
+                <div class="coin-icon">🥇</div>
+                <div class="coin-amount">$300</div>
+                <div class="coin-label">MXN</div>
+              </div>
+              <div class="budget-coin" data-amount="500" onclick="selectBudget(this)">
+                <div class="coin-icon">⭐</div>
+                <div class="coin-amount">$500</div>
+                <div class="coin-label">MXN</div>
+              </div>
+              <div class="budget-coin" data-amount="1000" onclick="selectBudget(this)">
+                <div class="coin-icon">💎</div>
+                <div class="coin-amount">$1000</div>
+                <div class="coin-label">MXN</div>
+              </div>
+              <div class="budget-coin otro-coin" data-amount="otro" onclick="selectBudget(this)">
+                <div class="coin-icon">✏️</div>
+                <div class="coin-label" style="font-size:12px;">Otro monto</div>
+              </div>
+            </div>
+
+            <!-- Input monto personalizado -->
+            <div class="custom-budget-row" id="customBudgetRow">
+              <div class="field-label mt-3">💵 Ingresa el monto</div>
+              <input
+                class="arctic-input"
+                id="customBudget"
+                type="number"
+                placeholder="Ej: 450"
+                min="1"
+                max="99999"
+                oninput="autoSave()"
+              />
+            </div>
+          </div>
+
+          <!-- Botón continuar -->
+          <button class="btn-primary" onclick="goNext()">
+            Ver Resumen ➜
+          </button>
+
+          <!-- Nav footer -->
+          <div class="nav-footer mt-3">
+            <a href="exclusiones.html" class="btn-secondary">← Atrás</a>
+            <span style="color:rgba(255,255,255,0.3);font-size:13px;font-style:italic;">Paso 3 de 5</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    // ── Estado local ──
+    let selectedEventType = null;
+    let selectedDate      = null;  // objeto Date
+    let selectedBudget    = null;  // número o string
+    let calYear, calMonth;
+
+    const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                    'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const DAYS   = ['Lu','Ma','Mi','Ju','Vi','Sa','Do'];
+
+    // ── Inicializar ──
+    function init() {
+      const today = new Date();
+      calYear  = today.getFullYear();
+      calMonth = today.getMonth();
+
+      buildSuggestedDates();
+      buildCalendar();
+      loadSaved();
+    }
+
+    // ── Fechas sugeridas (hoy + 2 días más) ──
+    function buildSuggestedDates() {
+      const container = document.getElementById('suggestedDates');
+      const today = new Date();
+      container.innerHTML = '';
+
+      for (let i = 0; i < 3; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() + i);
+        const label = formatDateLabel(d);
+        const chip = document.createElement('button');
+        chip.className = 'date-chip';
+        chip.dataset.dateiso = d.toISOString().split('T')[0];
+        chip.textContent = i === 0 ? `Hoy, ${label}` : label;
+        chip.onclick = () => selectSuggestedDate(chip, d);
+        container.appendChild(chip);
+      }
+
+      // Chip "Otro"
+      const otro = document.createElement('button');
+      otro.className = 'date-chip otro-chip';
+      otro.id = 'chipOtro';
+      otro.textContent = '📅 Otro';
+      otro.onclick = () => toggleCalendar();
+      container.appendChild(otro);
+    }
+
+    function formatDateLabel(d) {
+      return d.toLocaleDateString('es-MX', { weekday:'short', day:'numeric', month:'short' });
+    }
+
+    function selectSuggestedDate(chip, date) {
+      // Deselect all
+      document.querySelectorAll('.date-chip').forEach(c => c.classList.remove('selected'));
+      chip.classList.add('selected');
+      document.getElementById('calendarWrapper').classList.remove('visible');
+      selectedDate = date;
+      showSelectedDate();
+      autoSave();
+    }
+
+    function toggleCalendar() {
+      document.querySelectorAll('.date-chip').forEach(c => c.classList.remove('selected'));
+      document.getElementById('chipOtro').classList.add('selected');
+      const wrapper = document.getElementById('calendarWrapper');
+      wrapper.classList.toggle('visible');
+    }
+
+    // ── Construir calendario ──
+    function buildCalendar() {
+      const label = document.getElementById('calMonthLabel');
+      label.textContent = `${MONTHS[calMonth]} ${calYear}`;
+
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = '';
+
+      // Headers días
+      DAYS.forEach(d => {
+        const el = document.createElement('div');
+        el.className = 'cal-dow';
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      // Primer día del mes (ajustar a Lunes = 0)
+      const firstDay = new Date(calYear, calMonth, 1);
+      let startDow = firstDay.getDay(); // 0=Dom
+      startDow = (startDow === 0) ? 6 : startDow - 1; // Convertir a Lu=0
+
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      // Celdas vacías iniciales
+      for (let i = 0; i < startDow; i++) {
+        const el = document.createElement('button');
+        el.className = 'cal-day empty';
+        grid.appendChild(el);
+      }
+
+      // Días del mes
+      for (let d = 1; d <= daysInMonth; d++) {
+        const date = new Date(calYear, calMonth, d);
+        const el = document.createElement('button');
+        el.className = 'cal-day';
+        el.textContent = d;
+
+        // Clases especiales
+        if (date < today) el.classList.add('past');
+        if (date.toDateString() === today.toDateString()) el.classList.add('today');
+        // 24 y 25 de diciembre brillan
+        if (calMonth === 11 && (d === 24 || d === 25)) el.classList.add('special');
+
+        // Marcar día seleccionado
+        if (selectedDate && date.toDateString() === selectedDate.toDateString()) {
+          el.classList.add('selected-day');
+        }
+
+        if (!el.classList.contains('past')) {
+          el.onclick = () => selectCalDay(date, el);
+        }
+
+        grid.appendChild(el);
+      }
+    }
+
+    function changeMonth(dir) {
+      calMonth += dir;
+      if (calMonth > 11) { calMonth = 0;  calYear++; }
+      if (calMonth < 0)  { calMonth = 11; calYear--; }
+      buildCalendar();
+    }
+
+    function selectCalDay(date, el) {
+      document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected-day'));
+      el.classList.add('selected-day');
+      selectedDate = date;
+      showSelectedDate();
+      autoSave();
+    }
+
+    function showSelectedDate() {
+      if (!selectedDate) return;
+      const display = document.getElementById('selectedDateDisplay');
+      const text    = document.getElementById('selectedDateText');
+      text.textContent = selectedDate.toLocaleDateString('es-MX', {
+        weekday:'long', year:'numeric', month:'long', day:'numeric'
+      });
+      display.style.display = 'block';
+    }
+
+    // ── Tipo de evento ──
+    function selectEvent(btn) {
+      document.querySelectorAll('.event-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedEventType = btn.dataset.type;
+
+      const customRow = document.getElementById('customNameRow');
+      if (selectedEventType === 'custom') {
+        customRow.classList.add('visible');
+        document.getElementById('customEventName').focus();
+      } else {
+        customRow.classList.remove('visible');
+      }
+      autoSave();
+    }
+
+    // ── Presupuesto ──
+    function selectBudget(el) {
+      document.querySelectorAll('.budget-coin').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedBudget = el.dataset.amount;
+
+      const customRow = document.getElementById('customBudgetRow');
+      if (selectedBudget === 'otro') {
+        customRow.classList.add('visible');
+        document.getElementById('customBudget').focus();
+      } else {
+        customRow.classList.remove('visible');
+      }
+      autoSave();
+    }
+
+    // ── Autoguardar ──
+    function autoSave() {
+      if (!selectedEventType && !selectedDate && !selectedBudget) return;
+
+      const eventName = selectedEventType === 'custom'
+        ? (document.getElementById('customEventName').value.trim() || 'Mi Celebración')
+        : (selectedEventType || '');
+
+      const budget = selectedBudget === 'otro'
+        ? (document.getElementById('customBudget').value || '')
+        : (selectedBudget || '');
+
+      saveEventDetails({
+        eventType: selectedEventType || '',
+        eventName,
+        eventDate: selectedDate ? selectedDate.toISOString().split('T')[0] : '',
+        budget: budget ? `$${budget}` : '',
+      });
+    }
+
+    // ── Cargar datos guardados ──
+    function loadSaved() {
+      const saved = getField('eventDetails', null);
+      if (!saved) return;
+
+      // Restaurar tipo de evento
+      if (saved.eventType) {
+        const btn = document.querySelector(`.event-btn[data-type="${saved.eventType}"]`);
+        if (btn) selectEvent(btn);
+      }
+
+      // Restaurar nombre personalizado
+      if (saved.eventType === 'custom' && saved.eventName) {
+        document.getElementById('customEventName').value = saved.eventName;
+      }
+
+      // Restaurar fecha
+      if (saved.eventDate) {
+        selectedDate = new Date(saved.eventDate + 'T12:00:00');
+        // Intentar marcar chip sugerido
+        const chip = document.querySelector(`.date-chip[data-dateiso="${saved.eventDate}"]`);
+        if (chip) {
+          chip.classList.add('selected');
+        } else {
+          // Era fecha de calendario
+          document.getElementById('chipOtro').classList.add('selected');
+          document.getElementById('calendarWrapper').classList.add('visible');
+          calYear  = selectedDate.getFullYear();
+          calMonth = selectedDate.getMonth();
+          buildCalendar();
+        }
+        showSelectedDate();
+      }
+
+      // Restaurar presupuesto
+      if (saved.budget) {
+        const amount = saved.budget.replace('$','');
+        const coin = document.querySelector(`.budget-coin[data-amount="${amount}"]`);
+        if (coin) {
+          selectBudget(coin);
+        } else {
+          // Era monto personalizado
+          const otroCoin = document.querySelector('.budget-coin.otro-coin');
+          selectBudget(otroCoin);
+          document.getElementById('customBudget').value = amount;
+        }
+      }
+    }
+
+    // ── Validar y continuar ──
+    function goNext() {
+      if (!selectedEventType) {
+        showToast('⚠️ Elige el tipo de celebración','red'); return;
+      }
+      if (selectedEventType === 'custom') {
+        const name = document.getElementById('customEventName').value.trim();
+        if (!name) { showToast('⚠️ Escribe el nombre de la celebración','red'); return; }
+      }
+      if (!selectedDate) {
+        showToast('⚠️ Elige la fecha del evento','red'); return;
+      }
+      if (!selectedBudget) {
+        showToast('⚠️ Elige el presupuesto por regalo','red'); return;
+      }
+      if (selectedBudget === 'otro') {
+        const val = document.getElementById('customBudget').value;
+        if (!val || val <= 0) { showToast('⚠️ Ingresa un monto válido','red'); return; }
+      }
+
+      autoSave();
+      showToast('✓ Detalles guardados','green');
+      setTimeout(() => window.location.href = 'resumen.html', 700);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initSnow(25);
+      init();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcticSwap — Registro</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Estilos globales -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    /* ── Pergamino ── */
+    .parchment-card {
+      background: var(--cream);
+      color: var(--text);
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px #c8a96e,
+        0 0 0 7px var(--cream),
+        0 0 0 8px #c8a96e,
+        0 24px 64px rgba(0,0,0,0.55);
+    }
+    /* líneas de renglón */
+    .parchment-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 27px,
+        rgba(180,140,80,0.18) 28px
+      );
+      pointer-events: none;
+    }
+    .parchment-inner { position: relative; z-index: 1; padding: 36px 32px; }
+
+    /* ── Título del pergamino ── */
+    .parchment-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      color: var(--green2);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .parchment-subtitle {
+      font-size: 14px;
+      color: #9a7d5a;
+      text-align: center;
+      font-style: italic;
+      margin-bottom: 20px;
+    }
+    .parchment-divider {
+      border: none;
+      border-top: 2px solid #c8a96e;
+      margin: 18px 0;
+    }
+
+    /* ── Label pergamino ── */
+    .p-label {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--green);
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Input pergamino ── */
+    .p-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #d4b896;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.75);
+      font-family: 'Crimson Pro', serif;
+      font-size: 17px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      margin-bottom: 14px;
+    }
+    .p-input::placeholder { color: #c0a882; }
+    .p-input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(22,91,51,0.12);
+      background: white;
+    }
+
+    /* ── Checkbox pergamino ── */
+    .p-check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(22,91,51,0.08);
+      border: 1px dashed rgba(22,91,51,0.35);
+      border-radius: 8px;
+      padding: 11px 14px;
+      cursor: pointer;
+      margin-bottom: 18px;
+      transition: background .2s;
+    }
+    .p-check-row:hover { background: rgba(22,91,51,0.14); }
+    .p-check-row input[type="checkbox"] {
+      accent-color: var(--green);
+      width: 17px; height: 17px; cursor: pointer;
+    }
+    .p-check-row label {
+      font-size: 15px;
+      color: var(--green2);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* ── Lista de participantes ── */
+    #participantsList { margin-bottom: 12px; }
+
+    .participant-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: white;
+      border: 1.5px solid #e8d5b7;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      font-size: 15px;
+      color: var(--text);
+      animation: chipIn .25s ease;
+      transition: border-color .2s;
+    }
+    .participant-chip:hover { border-color: var(--red); }
+    @keyframes chipIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .chip-left { display: flex; align-items: center; gap: 10px; }
+    .chip-avatar { font-size: 22px; }
+    .chip-name { font-weight: 600; }
+    .chip-org-badge {
+      background: rgba(22,91,51,0.12);
+      color: var(--green2);
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: 6px;
+    }
+
+    /* Botón eliminar */
+    .btn-del {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 4px;
+      border-radius: 4px;
+      transition: color .15s, transform .15s;
+    }
+    .btn-del:hover { color: var(--red); transform: scale(1.2); }
+
+    /* ── Drag handle ── */
+    .drag-handle {
+      cursor: grab;
+      color: #ccc;
+      font-size: 16px;
+      padding: 0 6px 0 0;
+      user-select: none;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .participant-chip.dragging {
+      opacity: 0.4;
+      border-color: var(--green);
+    }
+    .participant-chip.drag-over {
+      border-color: var(--green);
+      background: rgba(22,91,51,0.06);
+    }
+
+    /* ── Zona de papelera (Drag & Drop secundario) ── */
+    .trash-zone {
+      border: 2px dashed rgba(200,35,44,0.3);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      color: rgba(200,35,44,0.5);
+      font-size: 13px;
+      letter-spacing: 1px;
+      transition: all .2s;
+      margin-top: 4px;
+      cursor: default;
+    }
+    .trash-zone.drag-over-trash {
+      background: rgba(200,35,44,0.08);
+      border-color: var(--red);
+      color: var(--red);
+      transform: scale(1.02);
+    }
+
+    /* ── Row de añadir ── */
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .add-row .p-input { flex: 1; margin-bottom: 0; }
+    .btn-add-chip {
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 46px;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .2s, transform .15s;
+      flex-shrink: 0;
+    }
+    .btn-add-chip:hover { background: var(--green2); transform: scale(1.08); }
+
+    /* ── Botón continuar ── */
+    .btn-parchment-continue {
+      width: 100%;
+      margin-top: 24px;
+      background: linear-gradient(135deg, var(--red), var(--red2));
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 15px;
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(200,35,44,0.35);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-parchment-continue:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(200,35,44,0.5);
+    }
+
+    /* ── Contador de participantes ── */
+    .count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--green);
+      color: white;
+      border-radius: 50%;
+      width: 22px; height: 22px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 576px) {
+      .parchment-inner { padding: 24px 18px; }
+    }
+    @media (min-width: 992px) {
+      .parchment-inner { padding: 44px 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="snow-layer"></div>
+
+  <div class="app-wrapper">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-11 col-md-9 col-lg-7">
+
+          <!-- Step indicator -->
+          <div class="step-bar mb-4">
+            <div class="step-dot done"></div>
+            <div class="step-line"></div>
+            <div class="step-dot active"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"></div>
+          </div>
+
+          <!-- Pergamino -->
+          <div class="parchment-card">
+            <div class="parchment-inner">
+
+              <!-- Header -->
+              <div class="text-center mb-1">
+                <div style="font-size:42px; margin-bottom:8px;">📜</div>
+                <h2 class="parchment-title">La Lista de los Niños Buenos</h2>
+                <p class="parchment-subtitle">Registra quién organiza y quiénes participan</p>
+              </div>
+
+              <hr class="parchment-divider">
+
+              <!-- Organizador -->
+              <div class="p-label">🎅 ¿Quién es el Duende Mayor?</div>
+              <input
+                class="p-input"
+                id="organizerName"
+                type="text"
+                placeholder="Tu nombre aquí..."
+                maxlength="40"
+                autocomplete="off"
+              />
+
+              <div class="p-check-row">
+                <input type="checkbox" id="organizerParticipates">
+                <label for="organizerParticipates">🎁 Incluir al Duende Mayor en el sorteo</label>
+              </div>
+
+              <hr class="parchment-divider">
+
+              <!-- Participantes -->
+              <div class="p-label">
+                🧝 Lista de Ayudantes
+                <span class="count-badge" id="countBadge">0</span>
+              </div>
+
+              <!-- Lista dinámica -->
+              <div id="participantsList"></div>
+
+              <!-- Zona de papelera (Drag & Drop) -->
+              <div
+                class="trash-zone"
+                id="trashZone"
+                ondragover="handleTrashOver(event)"
+                ondragleave="handleTrashLeave(event)"
+                ondrop="handleTrashDrop(event)"
+              >
+                🗑️ &nbsp;Arrastra un nombre aquí para eliminarlo
+              </div>
+
+              <!-- Input para añadir -->
+              <div class="add-row mt-3">
+                <input
+                  class="p-input"
+                  id="newParticipant"
+                  type="text"
+                  placeholder="Añadir ayudante..."
+                  maxlength="40"
+                  autocomplete="off"
+                />
+                <button class="btn-add-chip" id="btnAdd" onclick="addParticipant()">+</button>
+              </div>
+
+              <!-- Continuar -->
+              <button class="btn-parchment-continue" onclick="goNext()">
+                Continuar al Trineo ➜
+              </button>
+
+            </div>
+          </div>
+
+          <!-- Nav footer -->
+          <div class="nav-footer mt-3">
+            <a href="index.html" class="btn-secondary">← Inicio</a>
+            <span style="color:rgba(255,255,255,0.3); font-size:13px; font-style:italic;">Paso 1 de 5</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Tailwind al final para no bloquear -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    // ── avatares según posición ──
+    const AVATARS = ['🎄','⛄','🦌','🎅','⭐','🍪','🎶','🔔','🌟','🎀'];
+
+    let participants = []; // array de strings
+    let dragSrcIndex = null;
+
+    // ── Cargar datos previos de localStorage ──
+    function loadSaved() {
+      const org   = getField('organizer', null);
+      const parts = getField('participants', []);
+
+      if (org) {
+        document.getElementById('organizerName').value        = org.name || '';
+        document.getElementById('organizerParticipates').checked = org.participates || false;
+      }
+      participants = parts;
+      renderList();
+    }
+
+    // ── Renderizar lista ──
+    function renderList() {
+      const container = document.getElementById('participantsList');
+      container.innerHTML = '';
+
+      participants.forEach((name, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'participant-chip';
+        chip.draggable = true;
+        chip.dataset.index = i;
+
+        chip.innerHTML = `
+          <div class="chip-left">
+            <span class="drag-handle" title="Reordenar">⠿</span>
+            <span class="chip-avatar">${AVATARS[i % AVATARS.length]}</span>
+            <span class="chip-name">${escapeHtml(name)}</span>
+          </div>
+          <button class="btn-del" onclick="removeParticipant(${i})" title="Eliminar">×</button>
+        `;
+
+        // Drag events para reordenar
+        chip.addEventListener('dragstart', e => {
+          dragSrcIndex = i;
+          chip.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', name);
+        });
+        chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
+        chip.addEventListener('dragover', e => {
+          e.preventDefault();
+          chip.classList.add('drag-over');
+        });
+        chip.addEventListener('dragleave', () => chip.classList.remove('drag-over'));
+        chip.addEventListener('drop', e => {
+          e.preventDefault();
+          chip.classList.remove('drag-over');
+          if (dragSrcIndex !== null && dragSrcIndex !== i) {
+            const moved = participants.splice(dragSrcIndex, 1)[0];
+            participants.splice(i, 0, moved);
+            dragSrcIndex = null;
+            renderList();
+            autoSave();
+          }
+        });
+
+        container.appendChild(chip);
+      });
+
+      document.getElementById('countBadge').textContent = participants.length;
+    }
+
+    // ── Trash zone drag handlers ──
+    function handleTrashOver(e) {
+      e.preventDefault();
+      document.getElementById('trashZone').classList.add('drag-over-trash');
+    }
+    function handleTrashLeave(e) {
+      document.getElementById('trashZone').classList.remove('drag-over-trash');
+    }
+    function handleTrashDrop(e) {
+      e.preventDefault();
+      document.getElementById('trashZone').classList.remove('drag-over-trash');
+      if (dragSrcIndex !== null) {
+        const name = participants[dragSrcIndex];
+        participants.splice(dragSrcIndex, 1);
+        dragSrcIndex = null;
+        renderList();
+        autoSave();
+        showToast(`🗑️ ${name} eliminado`,'red');
+      }
+    }
+
+    // ── Añadir participante ──
+    function addParticipant() {
+      const input = document.getElementById('newParticipant');
+      const name  = input.value.trim();
+
+      if (!name) { showToast('⚠️ Escribe un nombre primero','red'); return; }
+      if (name.length > 40) { showToast('⚠️ Nombre muy largo','red'); return; }
+
+      // Verificar duplicados (ignorando mayúsculas)
+      const orgName = document.getElementById('organizerName').value.trim();
+      const allNames = [
+        ...participants.map(p => p.toLowerCase()),
+        orgName.toLowerCase()
+      ];
+      if (allNames.includes(name.toLowerCase())) {
+        showToast('⚠️ Ese nombre ya está en la lista','red');
+        return;
+      }
+
+      participants.push(name);
+      input.value = '';
+      input.focus();
+      renderList();
+      autoSave();
+      showToast(`✓ ${name} añadido a la lista`,'green');
+    }
+
+    // ── Eliminar participante ──
+    function removeParticipant(index) {
+      const name = participants[index];
+      participants.splice(index, 1);
+      renderList();
+      autoSave();
+      showToast(`🗑️ ${name} eliminado`,'red');
+    }
+
+    // ── Autoguardar en localStorage ──
+    function autoSave() {
+      const orgName = document.getElementById('organizerName').value.trim();
+      const orgPart = document.getElementById('organizerParticipates').checked;
+      if (orgName) saveOrganizer(orgName, orgPart);
+      saveParticipants(participants);
+    }
+
+    // ── Ir a siguiente pantalla ──
+    function goNext() {
+      const orgName = document.getElementById('organizerName').value.trim();
+
+      if (!orgName) {
+        showToast('⚠️ Ingresa el nombre del Duende Mayor','red');
+        document.getElementById('organizerName').focus();
+        return;
+      }
+      if (participants.length < 2) {
+        showToast('⚠️ Añade al menos 2 ayudantes','red');
+        return;
+      }
+
+      autoSave();
+      showToast('✓ Lista guardada','green');
+      setTimeout(() => window.location.href = 'exclusiones.html', 800);
+    }
+
+    // ── Escape HTML para seguridad ──
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    // ── Enter para añadir ──
+    document.addEventListener('DOMContentLoaded', () => {
+      initSnow(30);
+      loadSaved();
+
+      document.getElementById('newParticipant').addEventListener('keydown', e => {
+        if (e.key === 'Enter') addParticipant();
+      });
+
+      // Autoguardar al cambiar organizador
+      document.getElementById('organizerName').addEventListener('input', autoSave);
+      document.getElementById('organizerParticipates').addEventListener('change', autoSave);
+    });
+  </script>
+</body>
+</html>
